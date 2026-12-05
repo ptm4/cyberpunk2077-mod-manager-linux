@@ -184,6 +184,28 @@ class EngineFlow(Sandbox):
         os.utime(self.store / "mods/Mod A-11-1-0-1700000000", (1700000000, 1700000000))
         self.assertEqual(self.mods()["Mod A-11-1-0-1700000000"]["added"], 1700000000.0)
 
+    def test_files_changed_while_playing_are_kept(self):
+        """A mod that writes its settings into a file it shipped must not lose them when mods are taken out or put back."""
+        mod = self.make_zip("Cet Mod-9-1-0-1700000000.zip", {"bin/x64/plugins/cyber_engine_tweaks/mods/demo/init.lua": "-- mod",
+                                                             "bin/x64/plugins/cyber_engine_tweaks/mods/demo/config.json": "defaults"})
+        self.run_cli("add", str(mod))
+        cfg = self.game / "bin/x64/plugins/cyber_engine_tweaks/mods/demo/config.json"
+        kept = lambda: sorted(p.read_text() for p in (self.store / "backups" / "changed").rglob("config.json"))  # noqa: E731
+        cfg.write_text("my settings 1")
+        out = self.run_cli("undeploy")
+        self.assertIn("1 file had been changed since it was installed", out)
+        self.assertEqual(kept(), ["my settings 1"])
+        self.assertNotIn("had been changed", self.run_cli("deploy"))          # nothing in the game to lose this time
+        cfg.write_text("my settings 2")
+        self.assertIn("had been changed", self.run_cli("deploy"))              # putting mods back over a changed file
+        self.assertEqual(cfg.read_text(), "defaults")
+        cfg.write_text("my settings 3")
+        self.assertIn("had been changed", self.run_cli("disable", "Cet Mod"))
+        self.run_cli("enable", "Cet Mod")
+        cfg.write_text("my settings 4")
+        self.assertIn("had been changed", self.run_cli("remove", "Cet Mod"))
+        self.assertEqual(kept(), ["my settings 1", "my settings 2", "my settings 3", "my settings 4"])
+
     def test_remove_disabled_mod(self):
         self.run_cli("add", str(self.a))
         self.run_cli("disable", "Mod A")

@@ -610,13 +610,44 @@ def plan_deploy(store: Path, game: Path, state, entries, force):
     return plan
 
 
+_kept = {"dir": None, "count": 0}
+
+
+def keep_if_changed(store: Path, game: Path, rel: str, placed_sha):
+    """Before a file the manager placed is removed or replaced: if it no longer matches what was placed (a mod wrote
+    its settings into it while the game ran), keep a copy under backups/changed/ in the store. Nothing is lost."""
+    p = game / rel
+    try:
+        if not placed_sha or not p.is_file() or sha256(p) == placed_sha:
+            return
+        if _kept["dir"] is None:
+            _kept["dir"] = store / "backups" / "changed" / f"{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+        target = _kept["dir"] / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, target)
+        _kept["count"] += 1
+    except OSError as e:
+        sys.exit(f"error: {rel} was changed since it was installed (a mod's settings?), and it could not be copied to safety "
+                 f"({e.strerror or e}). Nothing more was changed.")
+
+
+def report_kept():
+    if _kept["count"]:
+        n = _kept["count"]
+        print(f"note: {n} file{'s' if n != 1 else ''} had been changed since {'they were' if n != 1 else 'it was'} installed "
+              f"(usually settings a mod saved). The changed version{'s are' if n != 1 else ' is'} kept in {_kept['dir']}")
+        _kept["dir"], _kept["count"] = None, 0
+
+
 def run_plan(store: Path, game: Path, state, plan):
     state["game"] = str(game)
     try:
         for src, dst, rel, f in plan:
             if not (dst.is_file() and dst.stat().st_size == f["size"] and sha256(dst) == f["sha256"]):
+                keep_if_changed(store, game, rel, state["files"].get(rel, {}).get("sha256"))
                 place(src, dst)
             state["files"][rel] = {"mod": f["mod"], "sha256": f["sha256"]}
+        report_kept()
     finally:
         # also when interrupted or out of space: what was placed so far stays on record, so it can be removed again
         state["deployed_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
@@ -643,12 +674,14 @@ def remove_from_game(store: Path, state, mod):
     for rel in [r for r, v in state["files"].items() if v["mod"] == mod]:
         p = game / rel
         if p.is_file():
+            keep_if_changed(store, game, rel, state["files"][rel].get("sha256"))
             p.unlink()
             n += 1
             dirs.add(p.parent)
         del state["files"][rel]
     prune_empty(game, dirs)
     save_state(store, state)
+    report_kept()
     return n
 
 
@@ -670,12 +703,15 @@ def cmd_undeploy(a):
         sys.exit(f"error: the game folder the mods were placed in is gone ({game}). If the game was moved, set the new folder "
                  "in the settings and run `deploy`; if it was uninstalled there is nothing left to remove.")
     removed, dirs = 0, set()
-    for rel in list(state["files"]) + list(state.get("settings", {})):
+    placed = {rel: v.get("sha256") for rel, v in state["files"].items()}
+    placed.update(state.get("settings", {}))
+    for rel in placed:
         p = game / rel
         if p.is_file():
             if a.dry_run:
                 print("would remove", rel)
             else:
+                keep_if_changed(a.store, game, rel, placed[rel])
                 p.unlink()
             removed += 1
             dirs.add(p.parent)
@@ -684,6 +720,7 @@ def cmd_undeploy(a):
         return
     prune_empty(game, dirs)
     save_state(a.store, {"files": {}, "settings": {}})
+    report_kept()
     print(f"removed {removed} files; logs and caches the game wrote itself are left in place")
 
 
