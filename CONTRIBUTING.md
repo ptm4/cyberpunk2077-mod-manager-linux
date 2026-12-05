@@ -1,5 +1,11 @@
 # Contributing to Samurai Mod Manager
 
+> [!IMPORTANT]
+> **Samurai Mod Manager is no longer actively developed.** Issues and pull requests will most likely
+> not get a response. If you want to keep it going, please fork it: the GPL-3.0 lets you change and
+> share it freely, as long as your version stays under the same license. The guidelines below are
+> kept for reference and may still be useful for a fork.
+
 Thanks for wanting to help. Bug reports, test reports from other distributions and code are all welcome.
 
 ## Reporting a problem

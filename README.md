@@ -2,6 +2,14 @@
 
 # Samurai Mod Manager
 
+> [!IMPORTANT]
+> **This project is no longer actively developed.** Version 0.9.1 still works and stays available,
+> but no new features or fixes are planned. If you are looking for a maintained mod manager that
+> runs on Linux, have a look at [this one on Nexus Mods](https://www.nexusmods.com/site/mods/1714).
+>
+> The code is free and open source under the GPL-3.0. You are welcome to fork it, keep it going or
+> reuse parts of it, as long as your version stays under the same license (see [LICENSE](LICENSE)).
+
 Free and open source (GPL-3.0). A mod installer and manager for **Cyberpunk 2077 on Linux** (Steam with Proton, also Heroic
 and Lutris). Made and tested with game version 2.5.
 
@@ -11,12 +19,11 @@ Vortex has no Linux release, and copying mod files in by hand goes wrong on Linu
 does not on Windows. Samurai Mod Manager does the copying for you and keeps track of every
 file, so any mod, or all of them, can be taken out again cleanly.
 
-**Status: 0.9.1 beta.** Built and used daily on CachyOS (Arch), and also tested on Pop!_OS. It
-has not yet been tried on many other setups, so reports from other distributions are welcome.
-A Windows version is planned later.
+**Status: 0.9.1 beta, no longer maintained.** Built and used on CachyOS (Arch), and also tested
+on Pop!_OS. The planned Windows version will not happen.
 
-It never connects to the internet and collects nothing. Contributions are welcome: see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+It never connects to the internet and collects nothing. Pull requests are no longer being
+reviewed; forks are welcome instead (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 This is an unofficial fan project. It is not made, approved or supported by CD PROJEKT RED or
 Nexus Mods. Cyberpunk 2077 is a trademark of CD PROJEKT S.A.

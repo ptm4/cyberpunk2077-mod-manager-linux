@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The project is no longer actively developed. 0.9.1 stays available and the code stays open source under the GPL-3.0, so anyone can fork it and carry it on.
 - Files a mod changed while you played (usually its saved settings) are no longer thrown away when mods are taken out, switched off, updated or put back: the changed version is kept under `backups/changed/` in the store, and the manager says so.
 
 ## 0.9.1 (beta)
